@@ -61,4 +61,13 @@ class Task extends Model
             'task_block_id'
         )->withTimestamps();
     }
+    public function notes()
+    {
+        return $this->hasMany(TaskNote::class);
+    }
+
+    public function links()
+    {
+        return $this->hasMany(TaskLink::class);
+    }
 }

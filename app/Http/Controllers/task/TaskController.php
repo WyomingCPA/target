@@ -158,14 +158,22 @@ class TaskController extends Controller
             'subtasks' => function ($q) {
                 $q->orderBy('created_at', 'desc');
             },
-            'project'
+            'project',
+            'notes' => function ($q) {
+                $q->latest();
+            },
+            'links' => function ($q) {
+                $q->latest();
+            }
         ])->findOrFail($id);
 
         $total = $task->subtasks->count();
         $done  = $task->subtasks->where('status', 'done')->count();
 
-        $progress = $total > 0 ? round(($done / $total) * 100) : 0;
-        
+        $progress = $total > 0
+            ? round(($done / $total) * 100)
+            : 0;
+
         return view('task.show', compact(
             'task',
             'progress',

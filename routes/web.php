@@ -18,6 +18,7 @@ use App\Http\Controllers\smoke\SmokeController;
 use App\Http\Controllers\coins\CoinController;
 use App\Http\Controllers\ShopItemController;
 use App\Http\Controllers\TaskBlockController;
+use App\Http\Controllers\task\TaskResourceController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -150,4 +151,27 @@ Route::group(['prefix' => 'prompt', 'middleware' => 'auth',], function () {
     Route::get('/edit/{id}', [PromptController::class, 'edit'])->name('prompt.edit');
     Route::post('delete/{id}', [PromptController::class, 'delete'])->name('prompt.delete');
     Route::post('/update/{id}', [PromptController::class, 'update'])->name('prompt.update');
+});
+
+Route::prefix('task/{task}')->name('task.')->group(function () {
+
+    // Заметки
+    Route::post('/notes', [TaskResourceController::class, 'storeNote'])
+        ->name('notes.store');
+
+    Route::put('/notes/{note}', [TaskResourceController::class, 'updateNote'])
+        ->name('notes.update');
+
+    Route::delete('/notes/{note}', [TaskResourceController::class, 'deleteNote'])
+        ->name('notes.delete');
+
+    // Ссылки
+    Route::post('/links', [TaskResourceController::class, 'storeLink'])
+        ->name('links.store');
+
+    Route::put('/links/{link}', [TaskResourceController::class, 'updateLink'])
+        ->name('links.update');
+
+    Route::delete('/links/{link}', [TaskResourceController::class, 'deleteLink'])
+        ->name('links.delete');
 });
