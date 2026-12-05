@@ -86,7 +86,9 @@
                 </div>
 
                 <div class="mt-2">
-                    {{ $note->content }}
+                    <div class="markdown-body">
+                        {!! \Illuminate\Support\Str::markdown($note->content ?? '') !!}
+                    </div>
                 </div>
 
                 <details class="mt-2">
