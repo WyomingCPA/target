@@ -57,10 +57,22 @@ $showClosed = request()->boolean('show_closed');
             $progress = $total > 0
             ? round($done / $total * 100)
             : 0;
+
+            // Сколько дней прошло с момента создания блока
+            $ageDays = (int) $block->created_at->diffInDays(now());
+
+            // Цвет карточки
+            $cardColor = match (true) {
+            $block->is_closed => 'secondary',
+            $ageDays >= 30 => 'danger',
+            $ageDays >= 15 => 'warning',
+            $ageDays >= 7 => 'info',
+            default => 'primary',
+            };
             @endphp
 
             <div class="col-md-6">
-                <div class="card card-outline {{ $block->is_closed ? 'card-secondary' : 'card-primary' }}">
+                <div class="card card-outline card-{{ $cardColor }}">
 
                     <div class="card-header">
                         <h3 class="card-title">
@@ -68,32 +80,32 @@ $showClosed = request()->boolean('show_closed');
                         </h3>
                         <div class="row text-center mt-3">
 
-                            <div class="col-3">
-                                <h4 class="text-success">
+                            <div class="col">
+                                <h4 class="text-success mb-1">
                                     {{ $block->completed_today_count }}
                                 </h4>
-                                <small>Сегодня</small>
+                                <small class="text-nowrap">Сегодня</small>
                             </div>
 
-                            <div class="col-3">
-                                <h4 class="text-info">
+                            <div class="col">
+                                <h4 class="text-info mb-1">
                                     {{ $block->completed_week_count }}
                                 </h4>
-                                <small>Неделя</small>
+                                <small class="text-nowrap">Неделя</small>
                             </div>
 
-                            <div class="col-3">
-                                <h4 class="text-warning">
+                            <div class="col">
+                                <h4 class="text-warning mb-1">
                                     {{ $block->completed_month_count }}
                                 </h4>
-                                <small>Месяц</small>
+                                <small class="text-nowrap">Месяц</small>
                             </div>
 
-                            <div class="col-3">
-                                <h4 class="text-primary">
+                            <div class="col">
+                                <h4 class="text-primary mb-1">
                                     {{ $block->completed_tasks_count }}
                                 </h4>
-                                <small>Всего</small>
+                                <small class="text-nowrap">Всего</small>
                             </div>
 
                         </div>
@@ -123,7 +135,24 @@ $showClosed = request()->boolean('show_closed');
                                 {{ $block->created_at->format('d.m.Y H:i') }}
                             </small>
                         </div>
-
+                        @if(!$block->is_closed && $ageDays >= 7)
+                        <div class="mb-2">
+                            @if($ageDays >= 30)
+                            <span class="badge badge-danger">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                Не закрыт {{ $ageDays }} дней
+                            </span>
+                            @elseif($ageDays >= 15)
+                            <span class="badge badge-warning">
+                                Не закрыт {{ $ageDays }} дней
+                            </span>
+                            @else
+                            <span class="badge badge-info">
+                                В работе {{ $ageDays }} дней
+                            </span>
+                            @endif
+                        </div>
+                        @endif
                         @if($block->is_closed)
                         <div class="text-muted mb-3">
                             <small>

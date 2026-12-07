@@ -170,9 +170,36 @@ class TaskBlockController extends Controller
     {
         $newBlock = DB::transaction(function () use ($taskBlock, $coinService) {
 
+            // Получаем базовое название без номера и "(копия)"
+            $baseTitle = trim($taskBlock->title);
+
+            $baseTitle = preg_replace('/\s*\(копия\)$/iu', '', $baseTitle);
+            $baseTitle = preg_replace('/\s+\d+$/u', '', $baseTitle);
+
+            // Находим все существующие версии этого блока
+            $titles = TaskBlock::where('title', $baseTitle)
+                ->orWhere('title', 'like', $baseTitle . ' %')
+                ->lockForUpdate()
+                ->pluck('title');
+
+            // Определяем максимальный номер
+            $maxNumber = 1;
+
+            foreach ($titles as $title) {
+
+                if ($title === $baseTitle) {
+                    $maxNumber = max($maxNumber, 1);
+                }
+
+                if (preg_match('/^' . preg_quote($baseTitle, '/') . '\s+(\d+)$/u', $title, $matches)) {
+                    $maxNumber = max($maxNumber, (int) $matches[1]);
+                }
+            }
+
             // Копируем блок
             $newBlock = $taskBlock->replicate();
-            $newBlock->title = $taskBlock->title . ' (копия)';
+
+            $newBlock->title = $baseTitle . ' #' . ($maxNumber + 1);
 
             if (array_key_exists('status', $newBlock->getAttributes())) {
                 $newBlock->status = 'active';
@@ -190,7 +217,8 @@ class TaskBlockController extends Controller
                 $newTask->coins_awarded = false;
 
                 $newTask->save();
-                $user = User::first(); // если один пользователь
+
+                $user = User::first();
                 $cost = 5;
 
                 $coinService->spend(
@@ -207,7 +235,7 @@ class TaskBlockController extends Controller
         });
 
         return redirect()
-            ->route('task-blocks.show', $newBlock->id)
+            ->route('task-blocks.show', $newBlock)
             ->with('success', 'Блок успешно скопирован!');
     }
 }
