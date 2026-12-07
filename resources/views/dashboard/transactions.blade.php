@@ -77,7 +77,7 @@
                     <td>
                         @if($transaction->task)
                         <a href="{{ route('task.show', $transaction->task) }}">
-                            #{{ $transaction->task->id }}
+                            #{{ $transaction->task->title }}
                         </a>
                         @else
                         —

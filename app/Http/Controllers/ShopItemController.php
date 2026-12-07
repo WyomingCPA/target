@@ -115,8 +115,9 @@ class ShopItemController extends Controller
         $user = Auth::user();
         $purchases = ShopPurchase::with('shopItem')
             ->where('user_id', $user->id)
+            ->where('used', false)
             ->latest()
-            ->paginate(20);
+            ->paginate(15);
 
         return view('shop.purchases', compact('purchases'));
     }
