@@ -98,7 +98,7 @@ class TaskBlockController extends Controller
             'taskBlock',
             'availableTasks',
             'activeTasks',
-            'completedTasks'
+            'completedTasks',
         ));
     }
 

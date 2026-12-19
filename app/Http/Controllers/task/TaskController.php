@@ -174,11 +174,21 @@ class TaskController extends Controller
             ? round(($done / $total) * 100)
             : 0;
 
+        // Активность выполнения подзадач за последний год
+        $activity = Task::where('parent_id', $task->id)
+            ->where('status', 'done')
+            ->whereNotNull('completed_at')
+            ->where('completed_at', '>=', now()->subYear()->startOfDay())
+            ->selectRaw('DATE(completed_at) as date, COUNT(*) as total')
+            ->groupBy('date')
+            ->pluck('total', 'date');
+
         return view('task.show', compact(
             'task',
             'progress',
             'done',
-            'total'
+            'total',
+            'activity'
         ));
     }
     public function toggleStatus(Task $task, CoinService $coinService)
