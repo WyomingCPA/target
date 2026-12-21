@@ -102,7 +102,25 @@
                         </form>
                     </details>
                 </div>
+                <div class="d-flex align-items-center mt-2">
+
+                    <form action="{{ route('task.notes.repeat', [$task->id, $note->id]) }}" method="POST">
+                        @csrf
+
+                        <button type="submit" class="btn btn-sm btn-outline-success">
+                            <i class="fas fa-redo"></i>
+                            Повторил
+                        </button>
+                    </form>
+
+                    <span class="badge badge-info ml-2">
+                        <i class="fas fa-sync-alt"></i>
+                        {{ $note->repetitions }}
+                    </span>
+
+                </div>
             @endforeach
+            {{ $task->notes->links() }}
         </div>
 
         <hr>
@@ -193,7 +211,7 @@
 
                 <div class="progress">
                     <div class="progress-bar
-                        {{ $progress == 100 ? 'bg-success' : 'bg-info' }}" role="progressbar"
+                            {{ $progress == 100 ? 'bg-success' : 'bg-info' }}" role="progressbar"
                         style="width: {{ $progress }}%">
                         {{ $progress }}%
                     </div>

@@ -89,4 +89,13 @@ class TaskResourceController extends Controller
 
         return back()->with('success', 'Ссылка удалена');
     }
+    public function repeatNote(Task $task, TaskNote $note)
+    {
+        // Проверяем принадлежность заметки задаче
+        abort_unless($note->task_id === $task->id, 404);
+
+        $note->increment('repetitions');
+
+        return back()->with('success', 'Повторение засчитано!');
+    }
 }

@@ -116,6 +116,7 @@ Route::group(['prefix' => 'task', 'middleware' => 'auth',], function () {
     Route::get('decompose/create', [TaskDecompositionController::class, 'create'])->name('task.decompose.create');
     Route::get('stale', [TaskController::class, 'stale'])->name('task.stale');
 
+    Route::post('/task/{task}/notes/{note}/repeat', [TaskResourceController::class, 'repeatNote'])->name('task.notes.repeat');
 
     Route::get('/subtask/{task}/edit', [TaskController::class, 'editSubtask'])->name('subtask.edit');
     Route::post('/subtask/{task}', [TaskController::class, 'updateSubtask'])->name('subtask.update');

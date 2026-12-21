@@ -9,6 +9,7 @@ class TaskNote extends Model
     protected $fillable = [
         'task_id',
         'content',
+        'repetitions',
     ];
 
     public function task()

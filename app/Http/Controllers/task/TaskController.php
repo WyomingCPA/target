@@ -159,13 +159,18 @@ class TaskController extends Controller
                 $q->orderBy('created_at', 'desc');
             },
             'project',
-            'notes' => function ($q) {
-                $q->latest();
-            },
             'links' => function ($q) {
                 $q->latest();
             }
         ])->findOrFail($id);
+
+        $task->setRelation(
+            'notes',
+            $task->notes()
+                ->orderBy('repetitions', 'asc')
+                ->latest()
+                ->paginate(5)
+        );
 
         $total = $task->subtasks->count();
         $done  = $task->subtasks->where('status', 'done')->count();
