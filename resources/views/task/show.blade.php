@@ -1,6 +1,11 @@
 @extends('adminlte::page')
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simplemde/dist/simplemde.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 
 @section('title', 'Dashboard')
 
@@ -211,8 +216,8 @@
 
                 <div class="progress">
                     <div class="progress-bar
-                            {{ $progress == 100 ? 'bg-success' : 'bg-info' }}" role="progressbar"
-                        style="width: {{ $progress }}%">
+                                                                        {{ $progress == 100 ? 'bg-success' : 'bg-info' }}"
+                        role="progressbar" style="width: {{ $progress }}%">
                         {{ $progress }}%
                     </div>
                 </div>
@@ -469,6 +474,16 @@
 @stop
 @push('css')
     <style>
+        pre code.language-php,
+        pre code.hljs {
+            display: block;
+            background: #1e1e2e !important;
+            color: #cdd6f4 !important;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+
         .activity-scroll {
             overflow-x: auto;
             padding-bottom: 8px;
@@ -525,27 +540,99 @@
     </style>
 @endpush
 @push('js')
-    <script src="https://cdn.jsdelivr.net/npm/simplemde/dist/simplemde.min.js"></script>
+    {{-- Сначала ядро CodeMirror --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 
+    {{-- Затем SimpleMDE --}}
+    <script src="https://cdn.jsdelivr.net/simplemde/latest/simplemde.min.js"></script>
+
+    {{-- Языковые режимы --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+
+            if (typeof hljs !== 'undefined') {
+                document.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+            }
+
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+
             const textarea = document.getElementById('editor');
 
             if (!textarea) return;
 
-            const simplemde = new SimpleMDE({
+            const editor = new SimpleMDE({
                 element: textarea,
                 spellChecker: false,
+                status: false,
+
+                renderingConfig: {
+                    codeSyntaxHighlighting: true
+                },
+
                 toolbar: [
-                    "bold", "italic", "heading", "|",
-                    "unordered-list", "ordered-list", "|",
-                    "link", "code", "preview"
+                    "bold",
+                    "italic",
+                    "heading",
+                    "|",
+                    "quote",
+                    "unordered-list",
+                    "ordered-list",
+                    "|",
+                    "link",
+                    "image",
+                    "code",
+                    {
+                        name: "insert-code",
+                        action: function (editor) {
+                            const languages = [
+                                "php", "javascript", "sql",
+                                "html", "css", "python",
+                                "bash", "json"
+                            ];
+
+                            const language = prompt(
+                                "Язык: " + languages.join(", "),
+                                "php"
+                            );
+
+                            if (!language) return;
+
+                            const lang = language.toLowerCase().trim();
+
+                            if (!languages.includes(lang)) {
+                                alert("Неизвестный язык");
+                                return;
+                            }
+
+                            const cm = editor.codemirror;
+                            const code = cm.getSelection() || "// Вставь код";
+
+                            cm.replaceSelection(
+                                "```" + lang + "\n" +
+                                code + "\n```\n"
+                            );
+                        },
+                        className: "fa fa-code",
+                        title: "Добавить код с выбором языка"
+                    },
+                    "|",
+                    "preview",
+                    "side-by-side",
+                    "fullscreen"
                 ]
             });
 
-            textarea.closest('form').addEventListener('submit', function () {
-                simplemde.value();
-            });
         });
     </script>
 @endpush
