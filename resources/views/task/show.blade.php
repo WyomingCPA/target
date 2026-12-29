@@ -1,10 +1,5 @@
 @extends('adminlte::page')
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simplemde/dist/simplemde.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
-
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 
 @section('title', 'Dashboard')
@@ -53,7 +48,8 @@
                 @csrf
 
                 <div class="form-group">
-                    <textarea name="content" id="editor" class="form-control" rows="5">{{ old('content') }}</textarea>
+                    <textarea name="content" class="form-control ckeditor-editor"
+                        rows="5">{{ old('content') }}</textarea>
                 </div>
 
                 <button type="submit" class="btn btn-primary">
@@ -98,8 +94,8 @@
                             @csrf
                             @method('PUT')
 
-                            <textarea name="content" id="editor" class="form-control" rows="3"
-                                required>{{ $note->content }}</textarea>
+                            <textarea name="content" class="form-control ckeditor-editor" rows="3"
+                                required>{{ old('content', \Illuminate\Support\Str::markdown($note->content ?? '')) }}</textarea>
 
                             <button class="btn btn-sm btn-success mt-2">
                                 Сохранить
@@ -216,7 +212,7 @@
 
                 <div class="progress">
                     <div class="progress-bar
-                                                                        {{ $progress == 100 ? 'bg-success' : 'bg-info' }}"
+                                                                                {{ $progress == 100 ? 'bg-success' : 'bg-info' }}"
                         role="progressbar" style="width: {{ $progress }}%">
                         {{ $progress }}%
                     </div>
@@ -474,6 +470,10 @@
 @stop
 @push('css')
     <style>
+        .ck-editor__editable {
+            min-height: 500px;
+        }
+
         pre code.language-php,
         pre code.hljs {
             display: block;
@@ -540,97 +540,69 @@
     </style>
 @endpush
 @push('js')
-    {{-- Сначала ядро CodeMirror --}}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    {{-- Подключаем CKEditor 5 локально --}}
+    <script src="{{ asset('js/ckeditor/ckeditor.js') }}"></script>
 
-    {{-- Затем SimpleMDE --}}
-    <script src="https://cdn.jsdelivr.net/simplemde/latest/simplemde.min.js"></script>
-
-    {{-- Языковые режимы --}}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
-
+    {{-- Подсветка уже сохранённых блоков кода --}}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
 
+            // Подсветка кода в уже сохранённых заметках и описании задачи.
             if (typeof hljs !== 'undefined') {
-                document.querySelectorAll('pre code').forEach((block) => {
+                document.querySelectorAll('.markdown-body pre code').forEach((block) => {
                     hljs.highlightElement(block);
                 });
             }
 
-        });
+            // Инициализируем каждый CKEditor только один раз.
+            function initCkEditors(container) {
+                if (typeof ClassicEditor === 'undefined') {
+                    console.error('CKEditor 5 не загружен. Проверьте public/js/ckeditor/ckeditor.js');
+                    return;
+                }
 
-        document.addEventListener('DOMContentLoaded', function () {
+                container.querySelectorAll('.ckeditor-editor').forEach((textarea) => {
+                    if (textarea.dataset.ckeditorInitialized === 'true') {
+                        return;
+                    }
 
-            const textarea = document.getElementById('editor');
+                    textarea.dataset.ckeditorInitialized = 'true';
 
-            if (!textarea) return;
+                    ClassicEditor.create(textarea, {
+                        toolbar: [
+                            'undo', 'redo',
+                            '|',
+                            'heading',
+                            '|',
+                            'bold', 'italic', 'link',
+                            '|',
+                            'bulletedList', 'numberedList',
+                            '|',
+                            'blockQuote', 'insertTable',
+                            '|',
+                            'codeBlock'
+                        ]
+                    }).then(editor => {
+                        textarea.ckeditorInstance = editor;
+                    }).catch(error => {
+                        textarea.dataset.ckeditorInitialized = 'false';
+                        console.error('Ошибка инициализации CKEditor:', error);
+                    });
+                });
+            }
 
-            const editor = new SimpleMDE({
-                element: textarea,
-                spellChecker: false,
-                status: false,
+            // Основной редактор добавления заметки.
+            initCkEditors(document);
 
-                renderingConfig: {
-                    codeSyntaxHighlighting: true
-                },
-
-                toolbar: [
-                    "bold",
-                    "italic",
-                    "heading",
-                    "|",
-                    "quote",
-                    "unordered-list",
-                    "ordered-list",
-                    "|",
-                    "link",
-                    "image",
-                    "code",
-                    {
-                        name: "insert-code",
-                        action: function (editor) {
-                            const languages = [
-                                "php", "javascript", "sql",
-                                "html", "css", "python",
-                                "bash", "json"
-                            ];
-
-                            const language = prompt(
-                                "Язык: " + languages.join(", "),
-                                "php"
-                            );
-
-                            if (!language) return;
-
-                            const lang = language.toLowerCase().trim();
-
-                            if (!languages.includes(lang)) {
-                                alert("Неизвестный язык");
-                                return;
-                            }
-
-                            const cm = editor.codemirror;
-                            const code = cm.getSelection() || "// Вставь код";
-
-                            cm.replaceSelection(
-                                "```" + lang + "\n" +
-                                code + "\n```\n"
-                            );
-                        },
-                        className: "fa fa-code",
-                        title: "Добавить код с выбором языка"
-                    },
-                    "|",
-                    "preview",
-                    "side-by-side",
-                    "fullscreen"
-                ]
+            // Редакторы внутри закрытых details запускаем при первом открытии.
+            document.querySelectorAll('details').forEach(details => {
+                details.addEventListener('toggle', function () {
+                    if (details.open) {
+                        initCkEditors(details);
+                    }
+                });
             });
 
         });
