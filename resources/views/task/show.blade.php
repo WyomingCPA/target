@@ -51,6 +51,28 @@
                     <textarea name="content" class="form-control ckeditor-editor"
                         rows="5">{{ old('content') }}</textarea>
                 </div>
+                <div class="form-group">
+                    <label>Фрагмент кода</label>
+
+                    <select id="codeLanguage" class="form-control mb-2">
+                        <option value="php">PHP</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                        <option value="sql">SQL</option>
+                        <option value="python">Python</option>
+                        <option value="bash">Bash</option>
+                    </select>
+
+                    <textarea id="codeContent" class="form-control" rows="10"
+                        placeholder="Вставь сюда свой код..."></textarea>
+                </div>
+
+                <button type="button" id="insertCode" class="btn btn-outline-primary">
+                    <i class="fas fa-code"></i> Добавить код
+                </button>
+
+                <span id="codeStatus" class="text-muted small ml-2"></span>
 
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-plus"></i> Добавить заметку
@@ -212,7 +234,7 @@
 
                 <div class="progress">
                     <div class="progress-bar
-                                                                                {{ $progress == 100 ? 'bg-success' : 'bg-info' }}"
+                                                                                                {{ $progress == 100 ? 'bg-success' : 'bg-info' }}"
                         role="progressbar" style="width: {{ $progress }}%">
                         {{ $progress }}%
                     </div>
@@ -572,17 +594,11 @@
 
                     ClassicEditor.create(textarea, {
                         toolbar: [
-                            'undo', 'redo',
-                            '|',
-                            'heading',
-                            '|',
-                            'bold', 'italic', 'link',
-                            '|',
-                            'bulletedList', 'numberedList',
-                            '|',
-                            'blockQuote', 'insertTable',
-                            '|',
-                            'codeBlock'
+                            'undo', 'redo', '|',
+                            'heading', '|',
+                            'bold', 'italic', 'link', '|',
+                            'bulletedList', 'numberedList', '|',
+                            'blockQuote', 'insertTable', '|',
                         ]
                     }).then(editor => {
                         textarea.ckeditorInstance = editor;
@@ -604,6 +620,74 @@
                     }
                 });
             });
+            // Очередь фрагментов кода для добавления в заметку.
+            let queuedCode = [];
+
+            // Добавление фрагмента в очередь.
+            document.getElementById('insertCode').addEventListener('click', function () {
+
+                const language = document.getElementById('codeLanguage').value;
+                const code = document.getElementById('codeContent').value;
+
+                if (!code.trim()) {
+                    alert('Вставь код!');
+                    return;
+                }
+
+                queuedCode.push({
+                    language: language,
+                    code: code
+                });
+
+                document.getElementById('codeContent').value = '';
+
+                document.getElementById('codeStatus').textContent =
+                    'Добавлено фрагментов: ' + queuedCode.length;
+            });
+
+
+            // Перед отправкой формы добавляем код к содержимому заметки.
+            const noteForm = document.querySelector(
+                'form[action="{{ route('task.notes.store', $task->id) }}"]'
+            );
+
+            noteForm.addEventListener('submit', function () {
+
+                if (queuedCode.length === 0) {
+                    return;
+                }
+
+                const textarea = noteForm.querySelector(
+                    'textarea[name="content"]'
+                );
+
+                const editor = textarea.ckeditorInstance;
+
+                let content = editor ? editor.getData() : textarea.value;
+
+                queuedCode.forEach(item => {
+
+                    // Подбираем длину ограждения, чтобы код
+                    // с обратными кавычками не ломал Markdown.
+                    const matches = item.code.match(/`+/g) || [];
+                    const maxTicks = matches.reduce(
+                        (max, value) => Math.max(max, value.length),
+                        0
+                    );
+
+                    const fence = '`'.repeat(Math.max(3, maxTicks + 1));
+
+                    content += '\n\n' +
+                        fence + item.language + '\n' +
+                        item.code + '\n' +
+                        fence + '\n';
+                });
+
+                // Записываем итоговое содержимое в поле формы.
+                textarea.value = content;
+
+            });
+
 
         });
     </script>
